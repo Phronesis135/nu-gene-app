@@ -1,0 +1,157 @@
+/* ============================================================
+   NuGene Design System Tokens (Phase 1)
+   Dark, sleek, minimal — phone-first.
+   ============================================================ */
+
+/* Root / light fallback (unsupported browsers) */
+:root {
+  /* ── Backgrounds ── */
+  --color-bg: #0a0a0a;
+  --color-bg-secondary: #121212;
+  --color-surface: #1a1a1a;
+  --color-surface-elevated: #242424;
+
+  /* ── Text ── */
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #b0b0b0;
+  --color-text-muted: #7a7a7a;
+  --color-text-on-accent: #000000;
+
+  /* ── Accent ── */
+  --color-accent: #00d4ff;
+  --color-accent-hover: #33e0ff;
+
+  /* ── Feedback ── */
+  --color-warn: #ffb300;
+  --color-warn-dark: #e6a000;
+  --color-ok: #00e676;
+  --color-ok-dark: #00c853;
+  --color-danger: #ff5252;
+
+  /* ── Fixed ball colors (Ball N keeps the same color every time) ── */
+  --ball-1: #ff4d4d;   /* bright red   */
+  --ball-2: #ff9f43;   /* bright orange */
+  --ball-3: #ffd43b;   /* bright yellow */
+  --ball-4: #51cf66;   /* bright green */
+  --ball-5: #4dabf7;   /* bright blue  */
+
+  /* ── Ball dim (hidden) ── */
+  --ball-dim: #262626;
+  --ball-dim-border: #404040;
+
+  /* ── Glow ── */
+  --glow-soft: 0 0 14px rgba(255, 255, 255, 0.35);
+  --glow-ball: 0 0 18px rgba(255, 255, 255, 0.55);
+  --glow-pulse: 0 0 24px rgba(255, 255, 255, 0.65);
+
+  /* ── Borders ── */
+  --border-color: #333333;
+  --border-radius-sm: 8px;
+  --border-radius-md: 14px;
+  --border-radius-circle: 50%;
+
+  /* ── Spacing ── */
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* ── Typography ── */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    monospace;
+
+  --text-xs: 0.75rem;      /* 12px */
+  --text-sm: 0.875rem;     /* 14px */
+  --text-base: 1rem;       /* 16px */
+  --text-lg: 1.125rem;     /* 18px */
+  --text-xl: 1.25rem;      /* 20px */
+  --text-2xl: 1.5rem;      /* 24px */
+  --text-4xl: 2.25rem;     /* 36px */
+  --text-6xl: 3.75rem;     /* 60px  (big ball numbers) */
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 900;
+
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+
+  /* ── Transitions ── */
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+  --transition-spring: 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* ── Shadows ── */
+  --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.45);
+
+  /* ── Breakpoints ── */
+  --bp-phone: 480px;
+  --bp-tablet: 768px;
+  --bp-desktop: 1024px;
+}
+
+/* Dark theme forced (PRD: dark look & feel) */
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  line-height: var(--line-height-normal);
+  font-weight: var(--font-weight-normal);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Respect reduced motion (Phase 8 accessibility) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Utility classes ── */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.btn-reset {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.text-center { text-align: center; }
+
+/* Safe-area insets for notched phones */
+.safe-top {
+  padding-top: max(env(safe-area-inset-top), 0.5rem);
+}
+.safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 1rem);
+}

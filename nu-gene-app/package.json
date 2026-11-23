@@ -1,0 +1,15 @@
+{
+  "name": "nu-gene-app",
+  "version": "1.0.0",
+  "description": "NuGene — Smart picks built from past draw patterns. Phone-friendly number game web app.",
+  "private": true,
+  "scripts": {
+    "dev": "vercel dev",
+    "lint": "eslint js/ builder/js/ api/ --ext .js",
+    "test": "jest"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  }
+}

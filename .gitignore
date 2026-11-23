@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.build/
+.vercel/
+*.log
+.DS_Store
+.env
+**/data/api-store.json
+Thumbs.db

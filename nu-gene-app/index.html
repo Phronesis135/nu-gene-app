@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <title>NuGene — Smart picks built from past draw patterns</title>
+  <meta name="description" content="Free number-game picks built from past draw patterns. Five balls, revealed one tap at a time. For entertainment — draws are random." />
+  <link rel="preload" as="style" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="preload" as="style" href="css/player.css" />
+  <link rel="stylesheet" href="css/player.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2300d4ff'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div id="player" class="safe-top safe-bottom">
+    <!-- Header -->
+    <header class="player-header">
+      <h1 class="app-title">NuGene</h1>
+      <p class="app-tagline">Smart picks built from past draw patterns</p>
+    </header>
+
+    <!-- First-visit prompt (P14) -->
+    <p id="firstVisitPrompt" class="first-visit-prompt">Tap Ball 1 to begin</p>
+
+    <!-- Ball strip -->
+    <div class="ball-strip" id="ballStrip" aria-label="Five numbered balls">
+      <button type="button" class="ball hidden" id="ball-1" data-ball="1" aria-label="Ball 1, not yet revealed" aria-pressed="false"></button>
+      <button type="button" class="ball hidden" id="ball-2" data-ball="2" aria-label="Ball 2, not yet revealed" aria-pressed="false"></button>
+      <button type="button" class="ball hidden" id="ball-3" data-ball="3" aria-label="Ball 3, not yet revealed" aria-pressed="false"></button>
+      <button type="button" class="ball hidden" id="ball-4" data-ball="4" aria-label="Ball 4, not yet revealed" aria-pressed="false"></button>
+      <button type="button" class="ball hidden" id="ball-5" data-ball="5" aria-label="Ball 5, not yet revealed" aria-pressed="false"></button>
+    </div>
+
+    <!-- Code badge (P8) -->
+    <div class="code-badge">
+      <button type="button" class="code" id="setCode" aria-label="Copy set code" title="Tap to copy set code">
+        <span id="codeText">----</span>
+      </button>
+      <p id="copiedToast" class="copied-toast hidden">Copied</p>
+    </div>
+
+    <!-- Action bar -->
+    <div class="player-actions">
+      <button type="button" class="btn btn-secondary" id="revealAllBtn">Reveal all 5</button>
+      <button type="button" class="btn btn-primary" id="refreshBtn">Refresh</button>
+    </div>
+
+    <!-- Sound toggle (P13) -->
+    <button type="button" class="sound-toggle" id="soundToggle" aria-pressed="false" title="Sound & vibration (off by default)">
+      <span aria-hidden="true">🔇</span>
+      <span>Sound off</span>
+    </button>
+
+    <!-- Footer note (P16) -->
+    <p class="footer-note">
+      NuGene offers number suggestions for entertainment. Draws are random and results are not guaranteed.
+    </p>
+  </div>
+
+  <!-- Connection error state (P15) -->
+  <div id="connectionError" class="connection-error" role="alert" aria-live="polite">
+    <p>NuGene can't connect right now.</p>
+    <p>Check your connection and tap to try again.</p>
+    <button type="button" class="btn btn-primary" id="retryConnBtn">Try again</button>
+  </div>
+
+  <!-- Refresh prompt modal (P10) -->
+  <div id="refreshModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="refreshModalTitle">
+    <div class="modal">
+      <p id="refreshModalTitle">Start a new set?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="refreshCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="refreshConfirmBtn">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/weighting.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/player.js"></script>
+</body>
+</html>

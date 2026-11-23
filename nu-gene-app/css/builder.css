@@ -1,0 +1,300 @@
+/* ============================================================
+   NuGene — Builder Back-End Page Styles (Phase 6)
+   Password-protected, phone-friendly.
+   ============================================================ */
+
+#builder {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+  font-family: var(--font-sans);
+}
+
+/* ── Password gate ── */
+.password-gate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+}
+
+.password-gate input {
+  width: 100%;
+  max-width: 280px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--border-radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font-size: var(--text-base);
+  box-sizing: border-box;
+}
+
+.password-gate .error-msg {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+/* ── Builder header ── */
+.builder-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.builder-title {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+  margin: 0;
+  color: var(--color-text-primary);
+}
+
+.builder-logout {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--border-color);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--border-radius-md);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.builder-logout:hover {
+  background: var(--color-bg-secondary);
+}
+
+/* ── Add draw form ── */
+.add-form {
+  background: var(--color-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-md);
+  padding: var(--space-6);
+  margin-bottom: var(--space-6);
+  box-shadow: var(--shadow-soft);
+}
+
+.add-form h2 {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-base);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.numbers-row {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.numbers-row input {
+  flex: 1 1 48px;
+  min-width: 48px;
+  padding: var(--space-3);
+  border-radius: var(--border-radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.date-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.date-row label {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.date-row input[type="date"] {
+  flex: 1;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--border-radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font-size: var(--text-base);
+  box-sizing: border-box;
+}
+
+.save-btn {
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+  border: none;
+  padding: var(--space-3) var(--space-6);
+  border-radius: var(--border-radius-md);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  width: 100%;
+}
+.save-btn:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+.save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ── Messages ── */
+.msg {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--border-radius-sm);
+  font-size: var(--text-sm);
+  margin-bottom: var(--space-4);
+  text-align: center;
+}
+.msg.ok { background: rgba(0, 230, 118, 0.15); color: var(--color-ok); border: 1px solid var(--color-ok); }
+.msg.warn { background: rgba(255, 179, 0, 0.15); color: var(--color-warn-dark); border: 1px solid var(--color-warn); }
+.msg.error { background: rgba(255, 82, 82, 0.15); color: var(--color-danger); border: 1px solid var(--color-danger); }
+.msg.hidden { display: none; }
+
+/* ── Draw list ── */
+.draw-list h2 {
+  font-size: var(--text-base);
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0 0 var(--space-4);
+}
+
+.empty-list {
+  text-align: center;
+  color: var(--color-text-muted);
+  padding: var(--space-6) 0;
+}
+
+.draw-item {
+  background: var(--color-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius-md);
+  padding: var(--space-4);
+  margin-bottom: var(--space-3);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.draw-item.newest-first {
+  /* newest at top is default order */
+}
+
+.draw-numbers {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.draw-num {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--border-radius-circle);
+  background: var(--ball-dim);
+  border: 2px solid var(--ball-dim-border);
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.draw-meta {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin-top: var(--space-2);
+}
+
+.draw-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--border-radius-circle);
+  border: 1px solid var(--border-color);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-sm);
+}
+.icon-btn:hover {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+.icon-btn.delete:hover {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+/* ── Daily totals ── */
+.totals-section {
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border-color);
+}
+
+.totals-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.totals-table th,
+.totals-table td {
+  text-align: left;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.totals-table th {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+}
+
+.totals-table td.value {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.totals-table td.rate {
+  color: var(--color-accent);
+}
+
+.empty-totals {
+  text-align: center;
+  color: var(--color-text-muted);
+  padding: var(--space-6) 0;
+}
+
+/* Footer note on builder page */
+.builder-footer {
+  margin-top: var(--space-8);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-color);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-align: center;
+  line-height: var(--line-height-tight);
+}
