@@ -55,7 +55,10 @@ async function readStoreWithEtag() {
     });
     if (!result) return { store: null, etag: null };
     const text = await new Response(result.stream).text();
-    return { store: JSON.parse(text), etag: result.blob.etag };
+    // get() can return a weak ETag ("W/...") but put({ ifMatch }) needs the
+    // strong ETag, otherwise every conditional write fails with a mismatch.
+    const etag = result.blob.etag ? result.blob.etag.replace(/^W\//, "") : null;
+    return { store: JSON.parse(text), etag };
   }
 
   try {
