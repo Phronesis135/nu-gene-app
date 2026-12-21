@@ -3,23 +3,17 @@
    Bulk upload: valid rows added, invalid rows reported.
    ============================================================ */
 
-import { readStore, writeStore } from "./_store.js";
+import { updateStore } from "./_store.js";
 
 function authOk(req) {
   const auth = req.headers.authorization || "";
   return auth === "Bearer builder-session";
 }
 
-function validateRow(parts) {
-  if (parts.length < 6) return { valid: false, error: "need date + 5 numbers" };
-  const date = parts[0];
-  const nums = parts.slice(1, 6).map((s) => Number(s));
-  if (!date) return { valid: false, error: "missing date" };
-  if (!nums.every((n) => Number.isInteger(n) && n >= 1 && n <= 50)) {
-    return { valid: false, error: "numbers must be integers 1-50" };
-  }
-  if (new Set(nums).size !== 5) return { valid: false, error: "no repeats" };
-  return { valid: true, draw: { date, numbers: nums.slice().sort((a, b) => a - b) } };
+function arraysEqual(a, b) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 export default async function handler(req, res) {
@@ -39,50 +33,49 @@ export default async function handler(req, res) {
       return;
     }
 
-    const store = await readStore();
-    const added = [];
-    const invalid = [];
+    const outcome = await updateStore((store) => {
+      store.draws = store.draws || [];
+      const added = [];
+      const invalid = [];
 
-    for (const d of draws) {
-      if (!d.date || !Array.isArray(d.numbers) || d.numbers.length !== 5) {
-        invalid.push({ row: d, error: "invalid shape" });
-        continue;
+      for (const d of draws) {
+        if (!d || !d.date || !Array.isArray(d.numbers) || d.numbers.length !== 5) {
+          invalid.push({ row: d, error: "invalid shape" });
+          continue;
+        }
+        const nums = d.numbers.map(Number);
+        if (!nums.every((n) => Number.isInteger(n) && n >= 1 && n <= 50)) {
+          invalid.push({ row: d, error: "numbers 1-50" });
+          continue;
+        }
+        if (new Set(nums).size !== 5) {
+          invalid.push({ row: d, error: "no repeats" });
+          continue;
+        }
+        const target = nums.slice().sort((a, b) => a - b);
+        const exists = store.draws.some(
+          (e) => e.date === d.date && arraysEqual(e.numbers, target)
+        );
+        if (exists) {
+          invalid.push({ row: d, error: "duplicate" });
+          continue;
+        }
+        const created = {
+          id: `${d.date}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          date: d.date,
+          numbers: target,
+          createdAt: new Date().toISOString(),
+        };
+        added.push(created);
+        store.draws.unshift(created);
       }
-      const nums = d.numbers.map(Number);
-      if (!nums.every((n) => Number.isInteger(n) && n >= 1 && n <= 50)) {
-        invalid.push({ row: d, error: "numbers 1-50" });
-        continue;
-      }
-      if (new Set(nums).size !== 5) {
-        invalid.push({ row: d, error: "no repeats" });
-        continue;
-      }
-      // duplicate check (same numbers + date)
-      const exists = store.draws.some((e) => e.date === d.date && arraysEqual(e.numbers, nums.slice().sort((a, b) => a - b)));
-      if (exists) {
-        invalid.push({ row: d, error: "duplicate" });
-        continue;
-      }
-      added.push({
-        id: `${d.date}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        date: d.date,
-        numbers: nums.slice().sort((a, b) => a - b),
-        createdAt: new Date().toISOString(),
-      });
-    }
 
-    store.draws.unshift(...added); // newest first
-    await writeStore(store);
+      return { added: added.length, invalid };
+    });
 
-    res.status(200).json({ added: added.length, invalid });
+    res.status(200).json(outcome);
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "server error" });
   }
-}
-
-function arraysEqual(a, b) {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-  return true;
 }

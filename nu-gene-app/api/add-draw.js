@@ -3,11 +3,21 @@
    Builder adds one draw. Validated server-side too (defense in depth).
    ============================================================ */
 
-import { readStore, writeStore } from "./_store.js";
+import { updateStore } from "./_store.js";
 
 function authOk(req) {
   const auth = req.headers.authorization || "";
   return auth === "Bearer builder-session";
+}
+
+function sorted(nums) {
+  return nums.slice().sort((a, b) => a - b);
+}
+
+function arraysEqual(a, b) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 export default async function handler(req, res) {
@@ -36,12 +46,28 @@ export default async function handler(req, res) {
       return;
     }
 
-    const store = await readStore();
-    const id = `${date}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const draw = { id, date, numbers: nums.slice().sort((a, b) => a - b), createdAt: new Date().toISOString() };
-    store.draws.unshift(draw); // newest first
-    await writeStore(store);
+    const draw = await updateStore((store) => {
+      store.draws = store.draws || [];
+      const target = sorted(nums);
+      const dup = store.draws.some(
+        (d) => d.date === date && arraysEqual(sorted(d.numbers), target)
+      );
+      if (dup) return false;
 
+      const created = {
+        id: `${date}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        date,
+        numbers: target,
+        createdAt: new Date().toISOString(),
+      };
+      store.draws.unshift(created); // newest first
+      return created;
+    });
+
+    if (draw === false) {
+      res.status(409).json({ error: "This draw already exists in the list." });
+      return;
+    }
     res.status(200).json(draw);
   } catch (e) {
     console.error(e);

@@ -2,7 +2,7 @@
    NuGene — API: delete-draw (Phase 6, B6)
    ============================================================ */
 
-import { readStore, writeStore } from "./_store.js";
+import { updateStore } from "./_store.js";
 
 function authOk(req) {
   const auth = req.headers.authorization || "";
@@ -23,15 +23,18 @@ export default async function handler(req, res) {
     const id = req.query && req.query.id;
     if (!id) { res.status(400).json({ error: "id required" }); return; }
 
-    const store = await readStore();
-    const before = store.draws.length;
-    store.draws = store.draws.filter((d) => d.id !== id);
-    if (store.draws.length === before) {
+    const outcome = await updateStore((store) => {
+      const before = (store.draws || []).length;
+      store.draws = (store.draws || []).filter((d) => d.id !== id);
+      if (store.draws.length === before) return false;
+      return { ok: true, id };
+    });
+
+    if (outcome === false) {
       res.status(404).json({ error: "draw not found" });
       return;
     }
-    await writeStore(store);
-    res.status(200).json({ ok: true, id });
+    res.status(200).json(outcome);
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "server error" });

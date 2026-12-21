@@ -2,7 +2,9 @@
    NuGene — Serverless data store helper (Phase 2/7)
    - On Vercel (BLOB_READ_WRITE_TOKEN present): persists state
      in Vercel Blob so every function and every instance sees
-     the same draws + daily totals.
+     the same draws + daily totals. Writes use optimistic
+     concurrency (ETag ifMatch + retry) so concurrent updates
+     are not lost.
    - Locally: falls back to data/api-store.json.
    ============================================================ */
 
@@ -25,61 +27,90 @@ function freshStore() {
   };
 }
 
-async function readStoreFromBlob() {
-  const { get } = await import("@vercel/blob");
-  const result = await get(BLOB_PATHNAME, { access: "public", useCache: false });
-  if (!result) return null;
-  const text = await new Response(result.stream).text();
-  return JSON.parse(text);
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function writeStoreToBlob(store) {
-  const { put } = await import("@vercel/blob");
-  await put(BLOB_PATHNAME, JSON.stringify(store), {
-    access: "public",
-    contentType: "application/json",
-    addRandomSuffix: false,
-    allowOverwrite: true,
-  });
+function isRetryableWriteError(e) {
+  const name = e && (e.name || (e.constructor && e.constructor.name) || "");
+  const msg = String((e && e.message) || "");
+  return (
+    name === "BlobPreconditionFailedError" ||
+    /ETag mismatch|Precondition failed|already exists|conflict/i.test(msg)
+  );
 }
 
-async function readStore() {
+/* Read the store plus its ETag (null when it does not exist yet). */
+async function readStoreWithEtag() {
   if (HAS_BLOB) {
-    try {
-      const store = await readStoreFromBlob();
-      if (store) return store;
-    } catch (e) {
-      console.warn("NuGene store: blob read failed", e);
-    }
-    const fresh = freshStore();
-    try {
-      await writeStore(fresh);
-    } catch (err) {
-      console.warn("NuGene store: blob init failed", err);
-    }
-    return fresh;
+    const { get } = await import("@vercel/blob");
+    const result = await get(BLOB_PATHNAME, { access: "public", useCache: false });
+    if (!result) return { store: null, etag: null };
+    const text = await new Response(result.stream).text();
+    return { store: JSON.parse(text), etag: result.blob.etag };
   }
 
   try {
     const raw = await fs.readFile(STORE_PATH, "utf8");
-    return JSON.parse(raw);
+    return { store: JSON.parse(raw), etag: null };
   } catch (e) {
-    const fresh = freshStore();
-    try {
-      await writeStore(fresh);
-    } catch (err) {
-      console.warn("NuGene store: initial write failed", err);
-    }
-    return fresh;
+    return { store: null, etag: null };
   }
 }
 
-async function writeStore(store) {
+/* Write the store. With an ETag, only overwrite if unchanged (ifMatch). */
+async function writeStoreWithEtag(store, etag) {
   if (HAS_BLOB) {
-    await writeStoreToBlob(store);
+    const { put } = await import("@vercel/blob");
+    const opts = {
+      access: "public",
+      contentType: "application/json",
+      addRandomSuffix: false,
+    };
+    if (etag) {
+      opts.ifMatch = etag; // implies allowOverwrite; fails on ETag mismatch
+    } else {
+      opts.allowOverwrite = false; // create only; fails if another request created it
+    }
+    await put(BLOB_PATHNAME, JSON.stringify(store), opts);
     return;
   }
   await fs.writeFile(STORE_PATH, JSON.stringify(store, null, 2));
 }
 
-export { readStore, writeStore, STORE_PATH, HAS_BLOB };
+/* Read the current store (never writes). */
+async function readStore() {
+  const { store } = await readStoreWithEtag();
+  return store || freshStore();
+}
+
+/* Read-modify-write with retry on ETag conflict.
+   mutator(store) mutates the store in place; it may return a value to send
+   back. Return `false` to abort without writing. */
+async function updateStore(mutator, maxAttempts = 8) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const { store, etag } = await readStoreWithEtag();
+    const current = store || freshStore();
+    const result = await mutator(current);
+    if (result === false) return false;
+    try {
+      await writeStoreWithEtag(current, etag);
+      return result === undefined ? true : result;
+    } catch (e) {
+      if (isRetryableWriteError(e) && attempt < maxAttempts - 1) {
+        await sleep(40 + Math.floor(Math.random() * 80) * (attempt + 1));
+        continue;
+      }
+      throw e;
+    }
+  }
+  throw new Error("NuGene store: update failed after retries");
+}
+
+/* Plain write (used for one-off resets/scripts). */
+async function writeStore(store) {
+  const { etag } = await readStoreWithEtag();
+  await writeStoreWithEtag(store, etag);
+}
+
+export { readStore, writeStore, updateStore, STORE_PATH, HAS_BLOB, freshStore };

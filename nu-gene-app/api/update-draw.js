@@ -2,7 +2,7 @@
    NuGene — API: update-draw (Phase 6, B6 edit)
    ============================================================ */
 
-import { readStore, writeStore } from "./_store.js";
+import { updateStore } from "./_store.js";
 
 function authOk(req) {
   const auth = req.headers.authorization || "";
@@ -36,14 +36,25 @@ export default async function handler(req, res) {
       return;
     }
 
-    const store = await readStore();
-    const idx = store.draws.findIndex((d) => d.id === id);
-    if (idx === -1) { res.status(404).json({ error: "draw not found" }); return; }
+    const updated = await updateStore((store) => {
+      const draws = store.draws || [];
+      const idx = draws.findIndex((d) => d.id === id);
+      if (idx === -1) return false;
+      const next = {
+        ...draws[idx],
+        date,
+        numbers: nums.slice().sort((a, b) => a - b),
+        updatedAt: new Date().toISOString(),
+      };
+      draws[idx] = next;
+      store.draws = draws;
+      return next;
+    });
 
-    const updated = { ...store.draws[idx], date, numbers: nums.slice().sort((a, b) => a - b), updatedAt: new Date().toISOString() };
-    store.draws[idx] = updated;
-    await writeStore(store);
-
+    if (updated === false) {
+      res.status(404).json({ error: "draw not found" });
+      return;
+    }
     res.status(200).json(updated);
   } catch (e) {
     console.error(e);

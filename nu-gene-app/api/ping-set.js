@@ -4,7 +4,7 @@
    or finished. No personal data stored.
    ============================================================ */
 
-import { readStore, writeStore } from "./_store.js";
+import { updateStore } from "./_store.js";
 
 export default async function handler(req, res) {
   res.setHeader("Content-Type", "application/json");
@@ -32,14 +32,15 @@ export default async function handler(req, res) {
       return;
     }
 
-    const store = await readStore();
-    const day = store.totals[date] || { generated: 0, finished: 0 };
-    if (event === "generated") day.generated += 1;
-    if (event === "finished") day.finished += 1;
-    store.totals[date] = day;
-    await writeStore(store);
+    const totals = await updateStore((store) => {
+      const day = store.totals[date] || { generated: 0, finished: 0 };
+      if (event === "generated") day.generated += 1;
+      if (event === "finished") day.finished += 1;
+      store.totals[date] = day;
+      return day;
+    });
 
-    res.status(200).json({ ok: true, date, totals: day });
+    res.status(200).json({ ok: true, date, totals });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "server error" });
