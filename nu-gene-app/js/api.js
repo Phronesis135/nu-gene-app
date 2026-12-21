@@ -26,7 +26,8 @@ async function request(path, { method = "GET", body, token } = {}) {
    Cooldown so rapid refreshes don't spam the endpoint (P11). */
 export async function pingSet(event) {
   const now = Date.now();
-  if (now - lastPingTime < PING_COOLDOWN_MS) return;
+  // Cooldown only guards refresh spam on "generated"; never drop "finished".
+  if (event === "generated" && now - lastPingTime < PING_COOLDOWN_MS) return;
   lastPingTime = now;
   try {
     await request("ping-set", { method: "POST", body: { event, date: todayLocal() } });

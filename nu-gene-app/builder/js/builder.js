@@ -4,7 +4,7 @@
    draws, view daily totals. One shared password (v1).
    ============================================================ */
 
-import { listDraws, addDraw, uploadDraws, deleteDraw, updateDraw, getTotals } from "../js/api.js";
+import { listDraws, addDraw, uploadDraws, deleteDraw, updateDraw, getTotals } from "../../js/api.js";
 
 // ── DOM refs ──
 const gate = document.getElementById("passwordGate");
@@ -212,15 +212,15 @@ function renderDrawList(list) {
     frag.appendChild(item);
   }
   drawListContainer.appendChild(frag);
-
-  // Edit / delete delegation
-  drawListContainer.addEventListener("click", (ev) => {
-    const editBtn = ev.target.closest('[data-action="edit"]');
-    const delBtn = ev.target.closest('[data-action="delete"]');
-    if (editBtn) handleEdit(editBtn.dataset.id);
-    if (delBtn) handleDelete(delBtn.dataset.id);
-  });
 }
+
+// Edit / delete delegation (attached once)
+drawListContainer.addEventListener("click", (ev) => {
+  const editBtn = ev.target.closest('[data-action="edit"]');
+  const delBtn = ev.target.closest('[data-action="delete"]');
+  if (editBtn) handleEdit(editBtn.dataset.id);
+  if (delBtn) handleDelete(delBtn.dataset.id);
+});
 
 async function handleEdit(id) {
   const draw = draws.find((d) => d.id === id);

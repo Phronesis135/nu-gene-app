@@ -173,6 +173,14 @@
   text-align: center;
 }
 
+.ready-message {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-ok);
+  margin: var(--space-2) 0 0;
+  text-align: center;
+}
+
 /* ── Action bar ── */
 .player-actions {
   display: flex;

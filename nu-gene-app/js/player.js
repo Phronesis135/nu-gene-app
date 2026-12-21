@@ -13,6 +13,7 @@ const ballStrip = document.getElementById("ballStrip");
 const balls = Array.from({ length: 5 }, (_, i) => document.getElementById(`ball-${i + 1}`));
 const codeText = document.getElementById("codeText");
 const copiedToast = document.getElementById("copiedToast");
+const readyMessage = document.getElementById("readyMessage");
 const revealAllBtn = document.getElementById("revealAllBtn");
 const refreshBtn = document.getElementById("refreshBtn");
 const soundToggle = document.getElementById("soundToggle");
@@ -27,7 +28,7 @@ const refreshCancelBtn = document.getElementById("refreshCancelBtn");
 let state = emptySet();        // { code, numbers[], revealed, date, finished }
 let soundOn = false;
 let refreshCooldown = false;
-let isOnline = true;
+let isOnline = typeof navigator !== "undefined" ? navigator.onLine : true;
 let suppliedCounts = {};
 let suppliedSets = [];
 let builderDraws = [];
@@ -135,11 +136,13 @@ function revealAll() {
 
 /* Full refresh. Prompt if partly revealed (P10), immediate if complete. */
 function requestRefresh() {
+  if (refreshCooldown) return;
   const partlyRevealed = state.revealed > 0 && !state.finished;
   if (partlyRevealed) {
     openRefreshModal();
   } else {
     doRefresh();
+    setRefreshCooldown();
   }
 }
 
@@ -182,8 +185,9 @@ function render() {
     ball.style.borderColor = revealed ? "var(--color-text-primary)" : (n === state.revealed + 1 ? "var(--color-accent)" : "var(--ball-dim-border)");
   });
 
-  // Code badge (P8)
+  // Code badge (P8) + completion message (P7)
   codeText.textContent = state.finished ? state.code : "----";
+  readyMessage.classList.toggle("hidden", !state.finished);
 
   // First-visit prompt (P14): hide after first ball tapped
   // Handled via data attribute set on first reveal
@@ -332,10 +336,7 @@ function bindEvents() {
   revealAllBtn.addEventListener("click", revealAll);
 
   // Refresh (P10, P11)
-  refreshBtn.addEventListener("click", () => {
-    requestRefresh();
-    setRefreshCooldown();
-  });
+  refreshBtn.addEventListener("click", requestRefresh);
 
   // Refresh modal
   refreshConfirmBtn.addEventListener("click", () => {
