@@ -23,25 +23,28 @@ export function loadWeightingData({ counts = {}, sets = [], builder = [] } = {})
   builderDraws = builder || [];
 }
 
-/* Merge builder-added draws into the counts so picks stay current (P9, B7). */
-function mergeBuilderCounts() {
+/* Return base counts with builder-added draws folded in (P9, B7).
+   Computed fresh each time so repeated generation never double-counts. */
+function mergedCounts() {
+  const merged = { ...drawCounts };
   for (const draw of builderDraws) {
     for (const n of draw.numbers) {
-      drawCounts[n] = (drawCounts[n] || 0) + 1;
+      merged[n] = (merged[n] || 0) + 1;
     }
   }
+  return merged;
 }
 
 /* Normalize counts into weights. Numbers never drawn get a small base weight
    so every number 1-50 remains possible (P9). */
 function buildWeights() {
-  mergeBuilderCounts();
+  const counts = mergedCounts();
   const weights = {};
   const allNumbers = Array.from({ length: 50 }, (_, i) => i + 1);
-  const maxCount = Math.max(...Object.values(drawCounts), 1);
+  const maxCount = Math.max(...Object.values(counts), 1);
 
   for (const n of allNumbers) {
-    const count = drawCounts[n] || 0;
+    const count = counts[n] || 0;
     // Weight in [0.2, 1.2]: never-drawn numbers still possible; frequent numbers favored
     weights[n] = 0.2 + (count / maxCount);
   }

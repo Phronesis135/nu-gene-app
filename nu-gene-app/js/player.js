@@ -28,20 +28,34 @@ let state = emptySet();        // { code, numbers[], revealed, date, finished }
 let soundOn = false;
 let refreshCooldown = false;
 let isOnline = true;
+let suppliedCounts = {};
+let suppliedSets = [];
+let builderDraws = [];
 
-// ── Init ──
-async function init() {
-  // Load supplied weighting data (counts + 50 past sets). In v1 this ships
-  // with the app; the builder can append to it later.
+/* Load supplied data (counts + 50 past sets) and builder-added draws.
+   Builder draws come from the public weighting endpoint and fold into the
+   weighting for future sets (PRD B7). */
+async function loadWeighting() {
   try {
-    const [countsRes, setsRes] = await Promise.all([
-      fetch("data/draw-counts.json").then((r) => r.json()).catch(() => ({})),
-      fetch("data/past-sets.json").then((r) => r.json()).catch(() => []),
+    const [countsRes, setsRes, builderRes] = await Promise.all([
+      fetch("data/draw-counts.json").then((r) => r.json()).catch(() => suppliedCounts),
+      fetch("data/past-sets.json").then((r) => r.json()).catch(() => suppliedSets),
+      fetch("api/weighting", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : builderDraws))
+        .catch(() => builderDraws),
     ]);
-    loadWeightingData({ counts: countsRes, sets: setsRes, builder: [] });
+    if (countsRes && Object.keys(countsRes).length) suppliedCounts = countsRes;
+    if (Array.isArray(setsRes) && setsRes.length) suppliedSets = setsRes;
+    if (Array.isArray(builderRes)) builderDraws = builderRes;
   } catch (e) {
     console.warn("NuGene: could not load weighting data", e);
   }
+  loadWeightingData({ counts: suppliedCounts, sets: suppliedSets, builder: builderDraws });
+}
+
+/* ── Init ── */
+async function init() {
+  await loadWeighting();
 
   soundOn = loadSoundPref();
   updateSoundToggle();
@@ -66,6 +80,7 @@ async function init() {
 /* Start a brand new set. Generate in full; numbers never change once shown. */
 async function startNewSet() {
   if (refreshCooldown) return state;
+  await loadWeighting(); // pick up any newly added builder draws
   const payload = generateSetPayload();
   const next = {
     code: payload.code,
