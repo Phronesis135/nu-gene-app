@@ -163,6 +163,7 @@
 .msg.warn { background: rgba(255, 179, 0, 0.15); color: var(--color-warn-dark); border: 1px solid var(--color-warn); }
 .msg.error { background: rgba(255, 82, 82, 0.15); color: var(--color-danger); border: 1px solid var(--color-danger); }
 .msg.hidden { display: none; }
+.error-msg.hidden { display: none; }
 
 /* ── Draw list ── */
 .draw-list h2 {

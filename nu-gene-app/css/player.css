@@ -181,6 +181,11 @@
   text-align: center;
 }
 
+.copied-toast.hidden,
+.ready-message.hidden {
+  display: none;
+}
+
 /* ── Action bar ── */
 .player-actions {
   display: flex;
