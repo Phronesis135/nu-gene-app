@@ -8,7 +8,7 @@ const SOUND_KEY = "nugene_sound_on";
 
 /* Returns today's date in the player's local time zone (YYYY-MM-DD).
    Midnight reset uses local time per PRD P12. */
-function todayLocal() {
+export function todayLocal() {
   const now = new Date();
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, "0");
