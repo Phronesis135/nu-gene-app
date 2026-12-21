@@ -147,6 +147,32 @@ addForm.addEventListener("submit", async (e) => {
 });
 
 // ── Bulk upload (B3, B4) ──
+function showUploadReport(added, invalid) {
+  uploadMsg.innerHTML = "";
+  const summary = document.createElement("p");
+  summary.textContent = invalid.length
+    ? `Added ${added} draw(s). ${invalid.length} invalid row(s) skipped.`
+    : `Added ${added} draw(s).`;
+  uploadMsg.appendChild(summary);
+  if (invalid.length) {
+    const ul = document.createElement("ul");
+    ul.className = "invalid-rows";
+    for (const line of invalid.slice(0, 20)) {
+      const li = document.createElement("li");
+      li.textContent = line;
+      ul.appendChild(li);
+    }
+    if (invalid.length > 20) {
+      const li = document.createElement("li");
+      li.textContent = `…and ${invalid.length - 20} more.`;
+      ul.appendChild(li);
+    }
+    uploadMsg.appendChild(ul);
+  }
+  uploadMsg.className = `msg ${invalid.length ? "warn" : "ok"}`;
+  uploadMsg.hidden = false;
+}
+
 bulkUpload.addEventListener("change", async (e) => {
   const file = e.target.files[0];
   if (!file) return;
@@ -159,7 +185,7 @@ bulkUpload.addEventListener("change", async (e) => {
 
   for (const line of rows) {
     const parts = line.split(/[,;\t]/).map((s) => s.trim()).filter(Boolean);
-    if (parts.length < 6) { invalid.push(line); continue; }
+    if (parts.length < 6) { invalid.push(`${line} — expected date + 5 numbers`); continue; }
     const dateStr = parts[0];
     const nums = parts.slice(1, 6).map((s) => parseInt(s, 10));
     const errors = validateDraw(nums, dateStr);
@@ -169,15 +195,19 @@ bulkUpload.addEventListener("change", async (e) => {
   }
 
   if (drawsToAdd.length === 0) {
-    showMsg(uploadMsg, `No valid rows added. ${invalid.length} invalid row(s).`, "error");
+    showUploadReport(0, invalid.length ? invalid : ["No rows found."]);
     bulkUpload.value = "";
     return;
   }
 
   try {
-    await uploadDraws(token, drawsToAdd);
+    const result = await uploadDraws(token, drawsToAdd);
     await loadAll();
-    showMsg(uploadMsg, `Added ${drawsToAdd.length} draw(s). ${invalid.length} invalid row(s) skipped.`, "ok");
+    const added = typeof result.added === "number" ? result.added : drawsToAdd.length;
+    const serverInvalid = Array.isArray(result.invalid)
+      ? result.invalid.map((r) => `${typeof r.row === "string" ? r.row : JSON.stringify(r.row)} — ${r.error}`)
+      : [];
+    showUploadReport(added, [...invalid, ...serverInvalid]);
   } catch (err) {
     showMsg(uploadMsg, err.message || "Upload failed.", "error");
   } finally {
