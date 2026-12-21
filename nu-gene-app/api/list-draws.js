@@ -22,8 +22,12 @@ export default async function handler(req, res) {
 
   try {
     const store = await readStore();
-    // newest first (already unshifted on insert, but sort to be safe)
-    const draws = [...store.draws].sort((a, b) => new Date(b.createdAt || b.date) - new Date(a.createdAt || a.date));
+    // newest draw date first; ties broken by most recently added
+    const draws = [...(store.draws || [])].sort(
+      (a, b) =>
+        String(b.date || "").localeCompare(String(a.date || "")) ||
+        new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+    );
     res.status(200).json(draws);
   } catch (e) {
     console.error(e);
