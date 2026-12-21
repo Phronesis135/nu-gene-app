@@ -8,3 +8,4 @@ dist/
 data/api-store.json
 
 .vercel
+.env*

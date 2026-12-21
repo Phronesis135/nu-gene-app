@@ -1,10 +1,11 @@
 /* ============================================================
    NuGene — Serverless data store helper (Phase 2/7)
-   - On Vercel (BLOB_READ_WRITE_TOKEN present): persists state
-     in Vercel Blob so every function and every instance sees
-     the same draws + daily totals. Writes use optimistic
-     concurrency (ETag ifMatch + retry) so concurrent updates
-     are not lost.
+   - On Vercel: persists state in a PRIVATE Vercel Blob store
+     (NUGENE_READ_WRITE_TOKEN) so every function and every
+     instance sees the same draws + daily totals.
+     Reads use { access: "private", useCache: false } which
+     bypasses the CDN and always returns the latest content.
+     Writes use optimistic concurrency (ETag ifMatch + retry).
    - Locally: falls back to data/api-store.json.
    ============================================================ */
 
@@ -12,7 +13,10 @@ import fs from "fs/promises";
 import path from "path";
 import os from "os";
 
-const HAS_BLOB = !!process.env.BLOB_READ_WRITE_TOKEN;
+const PRIVATE_TOKEN = process.env.NUGENE_READ_WRITE_TOKEN || "";
+const BLOB_TOKEN = PRIVATE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN || "";
+const BLOB_ACCESS = PRIVATE_TOKEN ? "private" : "public";
+const HAS_BLOB = !!BLOB_TOKEN;
 const BLOB_PATHNAME = "nugene/state.json";
 
 const STORE_PATH = process.env.VERCEL
@@ -44,7 +48,11 @@ function isRetryableWriteError(e) {
 async function readStoreWithEtag() {
   if (HAS_BLOB) {
     const { get } = await import("@vercel/blob");
-    const result = await get(BLOB_PATHNAME, { access: "public", useCache: false });
+    const result = await get(BLOB_PATHNAME, {
+      access: BLOB_ACCESS,
+      useCache: false,
+      token: BLOB_TOKEN,
+    });
     if (!result) return { store: null, etag: null };
     const text = await new Response(result.stream).text();
     return { store: JSON.parse(text), etag: result.blob.etag };
@@ -63,9 +71,10 @@ async function writeStoreWithEtag(store, etag) {
   if (HAS_BLOB) {
     const { put } = await import("@vercel/blob");
     const opts = {
-      access: "public",
+      access: BLOB_ACCESS,
       contentType: "application/json",
       addRandomSuffix: false,
+      token: BLOB_TOKEN,
     };
     if (etag) {
       opts.ifMatch = etag; // implies allowOverwrite; fails on ETag mismatch
