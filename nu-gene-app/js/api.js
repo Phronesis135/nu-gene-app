@@ -61,12 +61,12 @@ export async function uploadDraws(token, draws) {
 
 /* Delete a draw (B6). Requires builder auth token. */
 export async function deleteDraw(token, id) {
-  return request(`delete-draw/${encodeURIComponent(id)}`, { method: "DELETE", token });
+  return request(`delete-draw?id=${encodeURIComponent(id)}`, { method: "DELETE", token });
 }
 
 /* Update a draw (B6 edit). Requires builder auth token. */
 export async function updateDraw(token, id, draw) {
-  return request(`update-draw/${encodeURIComponent(id)}`, { method: "PUT", body: draw, token });
+  return request(`update-draw?id=${encodeURIComponent(id)}`, { method: "PUT", body: draw, token });
 }
 
 /* Daily totals (B8). Requires builder auth token. */
