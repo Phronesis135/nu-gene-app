@@ -1,0 +1,67 @@
+name: Deploy to Vercel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "nu-gene-app/**"
+      - ".github/workflows/deploy-vercel.yml"
+  workflow_dispatch:
+  schedule:
+    # Weekly token refresh so the CI refresh token stays active.
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nu-gene-app
+    env:
+      VERCEL_ORG_ID: team_sjPCv3RuXY68ecNbZoCa93jl
+      VERCEL_PROJECT_ID: prj_7lz6PGwv5wBthNPvAqznfWfb3Ngg
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nu-gene-app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit checks
+        run: |
+          node tests/auth.validate.js
+          node tests/dates.validate.js
+          node tests/weighting.validate.js
+
+      - name: Refresh Vercel CI auth token
+        id: auth
+        env:
+          VERCEL_CI_BLOB_TOKEN: ${{ secrets.VERCEL_CI_BLOB_TOKEN }}
+          VERCEL_REFRESH_TOKEN: ${{ secrets.VERCEL_REFRESH_TOKEN }}
+        run: node scripts/vercel-ci-token.mjs
+
+      - name: Link Vercel project
+        if: github.event_name != 'schedule'
+        env:
+          VERCEL_TOKEN: ${{ steps.auth.outputs.token }}
+        run: npx --yes vercel@69.6.1 pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      - name: Deploy production
+        if: github.event_name != 'schedule'
+        env:
+          VERCEL_TOKEN: ${{ steps.auth.outputs.token }}
+        run: npx --yes vercel@69.6.1 deploy --prod --yes --token="$VERCEL_TOKEN"
