@@ -4,14 +4,11 @@
    ============================================================ */
 
 import { readStore } from "./_store.js";
-
-function authOk(req) {
-  const auth = req.headers.authorization || "";
-  return auth === "Bearer builder-session";
-}
+import { authOk } from "./_auth.js";
 
 export default async function handler(req, res) {
   res.setHeader("Content-Type", "application/json");
+  res.setHeader("Cache-Control", "no-store");
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Authorization");
@@ -23,7 +20,7 @@ export default async function handler(req, res) {
   try {
     const store = await readStore();
     const totals = Object.entries(store.totals || {})
-      .map(([date, day]) => ({ date, ...day }))
+      .map(([date, day]) => ({ date, generated: day.generated || 0, finished: day.finished || 0 }))
       .sort((a, b) => b.date.localeCompare(a.date)); // newest first
     res.status(200).json(totals);
   } catch (e) {

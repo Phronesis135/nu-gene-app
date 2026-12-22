@@ -12,12 +12,14 @@ const PING_COOLDOWN_MS = 1500; // respect the refresh pause (P11)
 async function request(path, { method = "GET", body, token } = {}) {
   const headers = { "Content-Type": "application/json" };
   if (token) headers["Authorization"] = `Bearer ${token}`;
-  const opts = { method, headers };
+  const opts = { method, headers, cache: "no-store" };
   if (body) opts.body = JSON.stringify(body);
   const res = await fetch(`${BASE}/api/${path}`, opts);
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || `Request failed (${res.status})`);
+    const error = new Error(err.error || `Request failed (${res.status})`);
+    error.status = res.status;
+    throw error;
   }
   return res.json();
 }
@@ -42,7 +44,12 @@ function todayLocal() {
   return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
 }
 
-/* ── Builder endpoints (password-protected) ── */
+/* ── Builder auth + endpoints (password-protected, PRD B1) ── */
+
+/* Verify the builder password server-side; returns { token, expiresInMs }. */
+export async function unlock(password) {
+  return request("auth", { method: "POST", body: { password } });
+}
 
 /* List all draws (B6). Requires builder auth token. */
 export async function listDraws(token) {

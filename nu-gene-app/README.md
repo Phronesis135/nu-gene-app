@@ -23,7 +23,8 @@ nu-gene-app/
 │   └── player.js           # Player app logic (Phases 4, 5, 8, 9)
 ├── builder/js/
 │   └── builder.js          # Builder back-end logic (Phases 6, 7)
-├── api/                    # Serverless endpoints (Vercel/Netlify)
+├── api/                    # Serverless endpoints (Vercel)
+│   ├── auth.js             # Builder: verify password, issue session token
 │   ├── ping-set.js         # Anonymous daily totals ping
 │   ├── add-draw.js         # Builder: add one draw
 │   ├── upload-draws.js     # Builder: bulk upload
@@ -31,7 +32,9 @@ nu-gene-app/
 │   ├── delete-draw.js      # Builder: delete draw
 │   ├── update-draw.js      # Builder: edit draw
 │   ├── totals.js           # Builder: daily totals
-│   └── _store.js           # File-based JSON store helper
+│   ├── weighting.js        # Public: builder-added draws for player weighting
+│   ├── _auth.js            # Server-side auth helper (signed tokens)
+│   └── _store.js           # Shared store helper (Vercel Blob / local JSON)
 ├── data/
 │   ├── draw-counts.json    # Supplied draw counts
 │   └── past-sets.json      # 50 supplied past winning sets
@@ -63,9 +66,21 @@ For the builder API to work, deploy to Vercel (or adapt `api/_store.js` to a DB)
 vercel dev
 ```
 
-## Builder password (v1)
+## Builder password + server config
 
-`builder/js/builder.js` has `BUILDER_PASSWORD = "nugene-builder"`. Change this before launch.
+The builder password is checked **server-side** in `api/auth.js`, which exchanges a correct
+password for a short-lived HMAC-signed session token. All builder API endpoints require that token.
+
+Set these Vercel environment variables (Project → Settings → Environment Variables):
+
+| Variable | Purpose |
+| --- | --- |
+| `BUILDER_PASSWORD` | Builder login password (required in production) |
+| `BUILDER_SESSION_SECRET` | Optional extra secret for signing session tokens |
+| `NUGENE_READ_WRITE_TOKEN` | Private Vercel Blob read-write token for shared draws/totals |
+
+Locally, if `BUILDER_PASSWORD` is unset, the dev fallback password is `nugene-builder`.
+To change the live password, update `BUILDER_PASSWORD` in Vercel and redeploy (existing sessions expire on change).
 
 ## Open items (from PRD)
 

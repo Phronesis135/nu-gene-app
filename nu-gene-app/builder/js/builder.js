@@ -4,7 +4,7 @@
    draws, view daily totals. One shared password (v1).
    ============================================================ */
 
-import { listDraws, addDraw, uploadDraws, deleteDraw, updateDraw, getTotals } from "../../js/api.js";
+import { unlock, listDraws, addDraw, uploadDraws, deleteDraw, updateDraw, getTotals } from "../../js/api.js";
 
 // ── DOM refs ──
 const gate = document.getElementById("passwordGate");
@@ -27,42 +27,69 @@ const drawListContainer = document.getElementById("drawListContainer");
 const totalsContainer = document.getElementById("totalsContainer");
 
 // ── State ──
-let token = null; // simple bearer token after unlock
+const TOKEN_KEY = "nugene_builder_token";
+let token = sessionStorage.getItem(TOKEN_KEY) || null;
 let draws = [];
 
-// ── Config ──
-// In v1 the builder password is a shared secret. For the static prototype
-// we check against a value; in production this is verified by a serverless
-// auth function that issues a short-lived token.
-const BUILDER_PASSWORD = "nugene-builder"; // CHANGE THIS before launch
+/* ── Password gate (B1): the password is verified server-side and
+   exchanged for a short-lived signed session token. ── */
+function showGateError(text) {
+  gateError.textContent = text;
+  gateError.hidden = false;
+  passwordInput.value = "";
+  passwordInput.focus();
+}
 
-// ── Unlock / password gate (B1) ──
-unlockBtn.addEventListener("click", async () => {
-  const pw = passwordInput.value;
-  if (pw === BUILDER_PASSWORD) {
-    token = "builder-session"; // placeholder token
+function lockBuilder() {
+  token = null;
+  draws = [];
+  sessionStorage.removeItem(TOKEN_KEY);
+  app.hidden = true;
+  gate.hidden = false;
+  gateError.hidden = true;
+  passwordInput.focus();
+}
+
+async function tryUnlock(pw) {
+  if (!pw) {
+    showGateError("Enter the builder password.");
+    return;
+  }
+  unlockBtn.disabled = true;
+  try {
+    const res = await unlock(pw);
+    token = res.token;
+    sessionStorage.setItem(TOKEN_KEY, token);
+    gateError.hidden = true;
+    passwordInput.value = "";
     gate.hidden = true;
     app.hidden = false;
-    loadAll();
-  } else {
-    gateError.hidden = false;
-    passwordInput.value = "";
-    passwordInput.focus();
+    await loadAll();
+  } catch (err) {
+    showGateError(
+      err.status === 401
+        ? "Incorrect password"
+        : "Unable to unlock right now. Please try again."
+    );
+  } finally {
+    unlockBtn.disabled = false;
   }
-});
+}
+
+unlockBtn.addEventListener("click", () => tryUnlock(passwordInput.value));
 
 passwordInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") unlockBtn.click();
 });
 
-logoutBtn.addEventListener("click", () => {
-  token = null;
-  draws = [];
-  app.hidden = true;
-  gate.hidden = false;
-  gateError.hidden = true;
-  passwordInput.focus();
-});
+logoutBtn.addEventListener("click", lockBuilder);
+
+/* Resume an unlocked session within the same browser tab/session. */
+if (token) {
+  gate.hidden = true;
+  app.hidden = false;
+  loadAll();
+}
 
 // ── Helper: show message ──
 function showMsg(el, text, kind = "ok") {
@@ -107,6 +134,10 @@ async function loadAll() {
     renderDrawList(draws);
     renderTotals(t);
   } catch (e) {
+    if (e.status === 401) {
+      lockBuilder();
+      return;
+    }
     showMsg(builderMsg, "Unable to load data. Please unlock again.", "error");
     console.error(e);
   }
@@ -140,6 +171,7 @@ addForm.addEventListener("submit", async (e) => {
     addForm.reset();
     showMsg(builderMsg, "Draw saved. Weighting updated for future sets.", "ok");
   } catch (err) {
+    if (err.status === 401) { lockBuilder(); return; }
     showMsg(builderMsg, err.message || "Failed to save draw.", "error");
   } finally {
     saveBtn.disabled = false;
@@ -209,6 +241,7 @@ bulkUpload.addEventListener("change", async (e) => {
       : [];
     showUploadReport(added, [...invalid, ...serverInvalid]);
   } catch (err) {
+    if (err.status === 401) { lockBuilder(); return; }
     showMsg(uploadMsg, err.message || "Upload failed.", "error");
   } finally {
     bulkUpload.value = "";
@@ -274,6 +307,7 @@ async function handleEdit(id) {
     renderDrawList(draws);
     showMsg(builderMsg, "Draw updated. Weighting updated for future sets.", "ok");
   } catch (err) {
+    if (err.status === 401) { lockBuilder(); return; }
     showMsg(builderMsg, err.message || "Update failed.", "error");
   }
 }
@@ -286,6 +320,7 @@ async function handleDelete(id) {
     renderDrawList(draws);
     showMsg(builderMsg, "Draw deleted. Weighting updated for future sets.", "ok");
   } catch (err) {
+    if (err.status === 401) { lockBuilder(); return; }
     showMsg(builderMsg, err.message || "Delete failed.", "error");
   }
 }

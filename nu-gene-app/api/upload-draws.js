@@ -4,11 +4,7 @@
    ============================================================ */
 
 import { updateStore } from "./_store.js";
-
-function authOk(req) {
-  const auth = req.headers.authorization || "";
-  return auth === "Bearer builder-session";
-}
+import { authOk } from "./_auth.js";
 
 function arraysEqual(a, b) {
   if (a.length !== b.length) return false;
@@ -18,6 +14,7 @@ function arraysEqual(a, b) {
 
 export default async function handler(req, res) {
   res.setHeader("Content-Type", "application/json");
+  res.setHeader("Cache-Control", "no-store");
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
@@ -32,14 +29,20 @@ export default async function handler(req, res) {
       res.status(400).json({ error: "draws array required" });
       return;
     }
+    if (draws.length > 1000) {
+      res.status(400).json({ error: "Too many rows (max 1000 per upload)" });
+      return;
+    }
 
     const outcome = await updateStore((store) => {
       store.draws = store.draws || [];
       const added = [];
       const invalid = [];
+      const seen = new Set(store.draws.map((d) => `${d.date}|${sortedKey(d.numbers)}`));
 
       for (const d of draws) {
-        if (!d || !d.date || !Array.isArray(d.numbers) || d.numbers.length !== 5) {
+        const dateStr = d && typeof d.date === "string" ? d.date.trim() : "";
+        if (!d || !dateStr || !Array.isArray(d.numbers) || d.numbers.length !== 5) {
           invalid.push({ row: d, error: "invalid shape" });
           continue;
         }
@@ -53,16 +56,15 @@ export default async function handler(req, res) {
           continue;
         }
         const target = nums.slice().sort((a, b) => a - b);
-        const exists = store.draws.some(
-          (e) => e.date === d.date && arraysEqual(e.numbers, target)
-        );
-        if (exists) {
+        const key = `${dateStr}|${sortedKey(target)}`;
+        if (seen.has(key)) {
           invalid.push({ row: d, error: "duplicate" });
           continue;
         }
+        seen.add(key);
         const created = {
-          id: `${d.date}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          date: d.date,
+          id: `${dateStr}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          date: dateStr,
           numbers: target,
           createdAt: new Date().toISOString(),
         };
@@ -78,4 +80,8 @@ export default async function handler(req, res) {
     console.error(e);
     res.status(500).json({ error: "server error" });
   }
+}
+
+function sortedKey(nums) {
+  return nums.slice().sort((a, b) => a - b).join(",");
 }

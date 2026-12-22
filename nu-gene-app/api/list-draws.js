@@ -1,17 +1,14 @@
 /* ============================================================
    NuGene — API: list-draws (Phase 6, B6)
-   Returns all draws newest first.
+   Returns all draws newest first (by draw date).
    ============================================================ */
 
 import { readStore } from "./_store.js";
-
-function authOk(req) {
-  const auth = req.headers.authorization || "";
-  return auth === "Bearer builder-session";
-}
+import { authOk } from "./_auth.js";
 
 export default async function handler(req, res) {
   res.setHeader("Content-Type", "application/json");
+  res.setHeader("Cache-Control", "no-store");
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Authorization");

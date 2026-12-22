@@ -3,14 +3,15 @@
    ============================================================ */
 
 import { updateStore } from "./_store.js";
+import { authOk } from "./_auth.js";
 
-function authOk(req) {
-  const auth = req.headers.authorization || "";
-  return auth === "Bearer builder-session";
+function sorted(nums) {
+  return nums.slice().sort((a, b) => a - b);
 }
 
 export default async function handler(req, res) {
   res.setHeader("Content-Type", "application/json");
+  res.setHeader("Cache-Control", "no-store");
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "PUT, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
@@ -22,7 +23,8 @@ export default async function handler(req, res) {
   try {
     const id = req.query && req.query.id;
     const { date, numbers } = req.body || {};
-    if (!id || !date || !Array.isArray(numbers) || numbers.length !== 5) {
+    const dateStr = typeof date === "string" ? date.trim() : "";
+    if (!id || !dateStr || !Array.isArray(numbers) || numbers.length !== 5) {
       res.status(400).json({ error: "id, date and five numbers required" });
       return;
     }
@@ -36,26 +38,39 @@ export default async function handler(req, res) {
       return;
     }
 
-    const updated = await updateStore((store) => {
+    const result = await updateStore((store) => {
       const draws = store.draws || [];
       const idx = draws.findIndex((d) => d.id === id);
-      if (idx === -1) return false;
+      if (idx === -1) return { kind: "notfound" };
+      const target = sorted(nums);
+      const dup = draws.some(
+        (d, i) =>
+          i !== idx &&
+          d.date === dateStr &&
+          d.numbers.length === target.length &&
+          sorted(d.numbers).every((n, j) => n === target[j])
+      );
+      if (dup) return { kind: "duplicate" };
       const next = {
         ...draws[idx],
-        date,
-        numbers: nums.slice().sort((a, b) => a - b),
+        date: dateStr,
+        numbers: target,
         updatedAt: new Date().toISOString(),
       };
       draws[idx] = next;
       store.draws = draws;
-      return next;
+      return { kind: "ok", draw: next };
     });
 
-    if (updated === false) {
+    if (result.kind === "notfound") {
       res.status(404).json({ error: "draw not found" });
       return;
     }
-    res.status(200).json(updated);
+    if (result.kind === "duplicate") {
+      res.status(409).json({ error: "This draw already exists in the list." });
+      return;
+    }
+    res.status(200).json(result.draw);
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: "server error" });

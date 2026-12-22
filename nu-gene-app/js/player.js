@@ -381,6 +381,15 @@ function bindEvents() {
       }
     }
   });
+
+  // Also catch the local-midnight rollover while the page stays open (P12)
+  setInterval(() => {
+    if (document.hidden) return;
+    const stored = loadCurrentSet();
+    if (stored && stored.date !== todayLocal()) {
+      startNewSet().then(render);
+    }
+  }, 30000);
 }
 
 // ── Boot ──

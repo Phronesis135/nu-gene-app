@@ -4,11 +4,7 @@
    ============================================================ */
 
 import { updateStore } from "./_store.js";
-
-function authOk(req) {
-  const auth = req.headers.authorization || "";
-  return auth === "Bearer builder-session";
-}
+import { authOk } from "./_auth.js";
 
 function sorted(nums) {
   return nums.slice().sort((a, b) => a - b);
@@ -22,6 +18,7 @@ function arraysEqual(a, b) {
 
 export default async function handler(req, res) {
   res.setHeader("Content-Type", "application/json");
+  res.setHeader("Cache-Control", "no-store");
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
@@ -32,7 +29,8 @@ export default async function handler(req, res) {
 
   try {
     const { date, numbers } = req.body || {};
-    if (!date || !Array.isArray(numbers) || numbers.length !== 5) {
+    const dateStr = typeof date === "string" ? date.trim() : "";
+    if (!dateStr || !Array.isArray(numbers) || numbers.length !== 5) {
       res.status(400).json({ error: "Provide date and five numbers" });
       return;
     }
@@ -50,13 +48,13 @@ export default async function handler(req, res) {
       store.draws = store.draws || [];
       const target = sorted(nums);
       const dup = store.draws.some(
-        (d) => d.date === date && arraysEqual(sorted(d.numbers), target)
+        (d) => d.date === dateStr && arraysEqual(sorted(d.numbers), target)
       );
       if (dup) return false;
 
       const created = {
-        id: `${date}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        date,
+        id: `${dateStr}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        date: dateStr,
         numbers: target,
         createdAt: new Date().toISOString(),
       };
