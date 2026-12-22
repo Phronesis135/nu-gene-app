@@ -5,6 +5,7 @@
    ============================================================ */
 
 import { unlock, listDraws, addDraw, uploadDraws, deleteDraw, updateDraw, getTotals } from "../../js/api.js";
+import { sortDrawsNewestFirst } from "../../js/dates.js";
 
 // ── DOM refs ──
 const gate = document.getElementById("passwordGate");
@@ -166,7 +167,7 @@ addForm.addEventListener("submit", async (e) => {
       date: dateStr,
       numbers: nums,
     });
-    draws.unshift(created); // newest first
+    draws = sortDrawsNewestFirst([created, ...draws]); // newest first
     renderDrawList(draws);
     addForm.reset();
     showMsg(builderMsg, "Draw saved. Weighting updated for future sets.", "ok");
@@ -303,7 +304,7 @@ async function handleEdit(id) {
   }
   try {
     const updated = await updateDraw(token, id, { date: draw.date, numbers: nums });
-    draws = draws.map((d) => (d.id === id ? updated : d));
+    draws = sortDrawsNewestFirst(draws.map((d) => (d.id === id ? updated : d)));
     renderDrawList(draws);
     showMsg(builderMsg, "Draw updated. Weighting updated for future sets.", "ok");
   } catch (err) {
