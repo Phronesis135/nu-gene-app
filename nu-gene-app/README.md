@@ -19,6 +19,7 @@ nu-gene-app/
 ├── js/
 │   ├── storage.js          # localStorage helpers (Phase 5)
 │   ├── weighting.js        # Weighted pick engine (Phase 3)
+│   ├── dates.js            # Draw date parsing/sorting helper
 │   ├── api.js              # API client (Phase 2/7)
 │   └── player.js           # Player app logic (Phases 4, 5, 8, 9)
 ├── builder/js/
@@ -64,6 +65,14 @@ For the builder API to work, deploy to Vercel (or adapt `api/_store.js` to a DB)
 
 ```bash
 vercel dev
+```
+
+Run the unit checks:
+
+```bash
+node tests/auth.validate.js
+node tests/dates.validate.js
+node tests/weighting.validate.js
 ```
 
 ## Builder password + server config
