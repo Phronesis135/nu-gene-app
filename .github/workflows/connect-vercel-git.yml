@@ -1,0 +1,66 @@
+name: Connect GitHub repo to Vercel
+
+on:
+  push:
+    paths:
+      - ".github/workflows/connect-vercel-git.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-connect-git
+  cancel-in-progress: false
+
+jobs:
+  connect:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nu-gene-app
+    env:
+      VERCEL_ORG_ID: team_sjPCv3RuXY68ecNbZoCa93jl
+      VERCEL_PROJECT_ID: prj_7lz6PGwv5wBthNPvAqznfWfb3Ngg
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nu-gene-app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Refresh Vercel CI auth token
+        id: auth
+        env:
+          VERCEL_CI_BLOB_TOKEN: ${{ secrets.VERCEL_CI_BLOB_TOKEN }}
+          VERCEL_REFRESH_TOKEN: ${{ secrets.VERCEL_REFRESH_TOKEN }}
+        run: node scripts/vercel-ci-token.mjs
+
+      - name: Connect GitHub repository to Vercel project
+        env:
+          VERCEL_TOKEN: ${{ steps.auth.outputs.token }}
+        run: npx --yes vercel@69.6.1 git connect https://github.com/Phronesis135/nu-gene-app --token="$VERCEL_TOKEN"
+
+      - name: Set Vercel Root Directory to nu-gene-app
+        env:
+          VERCEL_TOKEN: ${{ steps.auth.outputs.token }}
+        run: |
+          curl -sS -X PATCH "https://api.vercel.com/v9/projects/${VERCEL_PROJECT_ID}?teamId=${VERCEL_ORG_ID}" \
+            -H "Authorization: Bearer ${VERCEL_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"rootDirectory":"nu-gene-app"}' -o /tmp/project.json
+          node -e '
+            const fs = require("fs");
+            const p = JSON.parse(fs.readFileSync("/tmp/project.json", "utf8"));
+            console.log(JSON.stringify({ name: p.name, rootDirectory: p.rootDirectory, link: p.link, error: p.error }, null, 2));
+            if (p.error) process.exit(1);
+            if (!p.link || !p.link.repo) { console.error("Project is not linked to a Git repo"); process.exit(1); }
+            if (p.rootDirectory !== "nu-gene-app") { console.error("Root directory was not set"); process.exit(1); }
+          '
