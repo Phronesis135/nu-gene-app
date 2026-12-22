@@ -47,14 +47,25 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ steps.auth.outputs.token }}
         run: |
-          echo "--- git namespaces ---"
-          curl -sS "https://api.vercel.com/v1/integrations/git-namespaces?provider=github&viewerMetadata=true&teamId=${VERCEL_ORG_ID}" \
-            -H "Authorization: Bearer ${VERCEL_TOKEN}" -o /tmp/namespaces.json -w "http=%{http_code}\n"
-          head -c 4000 /tmp/namespaces.json; echo
-          echo "--- search repo ---"
-          curl -sS "https://api.vercel.com/v1/integrations/search-repo?provider=github&query=nu-gene&teamId=${VERCEL_ORG_ID}" \
-            -H "Authorization: Bearer ${VERCEL_TOKEN}" -o /tmp/repos.json -w "http=%{http_code}\n"
-          head -c 4000 /tmp/repos.json; echo
+          node --input-type=module <<'NODE'
+          const token = process.env.VERCEL_TOKEN;
+          const base = "https://api.vercel.com";
+          async function j(path) {
+            const r = await fetch(base + path, { headers: { Authorization: `Bearer ${token}` } });
+            let body = null;
+            try { body = await r.json(); } catch {}
+            return { status: r.status, body };
+          }
+          const ns = await j("/v1/integrations/git-namespaces?provider=github&viewerMetadata=true");
+          console.log("namespaces status:", ns.status, "data:", JSON.stringify(ns.body).slice(0, 3000));
+          const list = Array.isArray(ns.body) ? ns.body : (ns.body && Array.isArray(ns.body.namespaces) ? ns.body.namespaces : []);
+          for (const n of list) {
+            const r = await j(`/v1/integrations/search-repo?provider=github&namespaceId=${encodeURIComponent(n.id)}`);
+            console.log("repos in", n.id, n.name, "status:", r.status, "data:", JSON.stringify(r.body).slice(0, 2000));
+          }
+          const all = await j("/v1/integrations/search-repo?provider=github");
+          console.log("all repos status:", all.status, "data:", JSON.stringify(all.body).slice(0, 2000));
+          NODE
 
       - name: Connect GitHub repository to Vercel project
         env:
