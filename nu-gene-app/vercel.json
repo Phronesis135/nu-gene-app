@@ -15,6 +15,24 @@
     {
       "source": "/data/(.*)",
       "headers": [{ "key": "cache-control", "value": "public, max-age=0, must-revalidate" }]
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [
+        { "key": "content-type", "value": "application/manifest+json; charset=utf-8" },
+        { "key": "cache-control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        { "key": "cache-control", "value": "no-cache, no-store, must-revalidate" },
+        { "key": "service-worker-allowed", "value": "/" }
+      ]
+    },
+    {
+      "source": "/icons/(.*)",
+      "headers": [{ "key": "cache-control", "value": "public, max-age=86400" }]
     }
   ],
   "rewrites": [

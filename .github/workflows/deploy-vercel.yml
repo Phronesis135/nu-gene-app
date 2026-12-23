@@ -46,6 +46,7 @@ jobs:
           node tests/auth.validate.js
           node tests/dates.validate.js
           node tests/weighting.validate.js
+          node tests/pwa.validate.js
 
       - name: Refresh Vercel CI auth token
         id: auth

@@ -12,6 +12,9 @@ Phone-friendly number game: five suggested numbers (1–50), revealed one ball a
 nu-gene-app/
 ├── index.html              # Player entry point
 ├── builder/index.html      # Password-protected builder back-end
+├── manifest.webmanifest    # PWA manifest (name, icons, standalone display)
+├── sw.js                   # PWA service worker (offline shell cache)
+├── icons/                  # PWA app icons (192, 512, maskable, apple-touch)
 ├── css/
 │   ├── tokens.css          # Design system tokens (Phase 1)
 │   ├── player.css          # Player screen styles (Phase 4)
@@ -21,6 +24,7 @@ nu-gene-app/
 │   ├── weighting.js        # Weighted pick engine (Phase 3)
 │   ├── dates.js            # Draw date parsing/sorting helper
 │   ├── api.js              # API client (Phase 2/7)
+│   ├── pwa.js              # PWA install button + service worker registration
 │   └── player.js           # Player app logic (Phases 4, 5, 8, 9)
 ├── builder/js/
 │   └── builder.js          # Builder back-end logic (Phases 6, 7)
@@ -73,7 +77,19 @@ Run the unit checks:
 node tests/auth.validate.js
 node tests/dates.validate.js
 node tests/weighting.validate.js
+node tests/pwa.validate.js
 ```
+
+## Install as an app (PWA)
+
+NuGene is installable as a Progressive Web App on phones and desktop browsers:
+
+- Open the live player and tap the **Install** button at the top right.
+- On supported browsers (Chrome, Edge, Android) it opens the native install prompt.
+- On iPhone/iPad and browsers without a native prompt, it shows **Share → Add to Home Screen** / browser-menu instructions.
+- Once installed it launches in standalone mode with the NuGene icon, and the service worker caches the player shell and static assets for offline use.
+
+Builder API calls and builder pages are never cached by the service worker.
 
 ## Builder password + server config
 
