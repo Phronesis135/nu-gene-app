@@ -33,6 +33,13 @@
     {
       "source": "/icons/(.*)",
       "headers": [{ "key": "cache-control", "value": "public, max-age=86400" }]
+    },
+    {
+      "source": "/.well-known/assetlinks.json",
+      "headers": [
+        { "key": "content-type", "value": "application/json; charset=utf-8" },
+        { "key": "cache-control", "value": "public, max-age=0, must-revalidate" }
+      ]
     }
   ],
   "rewrites": [

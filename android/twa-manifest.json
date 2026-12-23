@@ -1,0 +1,45 @@
+{
+  "packageId": "app.nugene.twa",
+  "host": "nu-gene-app.vercel.app",
+  "name": "NuGene",
+  "launcherName": "NuGene",
+  "display": "standalone",
+  "displayOverride": ["standalone"],
+  "themeColor": "#0a0a0a",
+  "themeColorDark": "#0a0a0a",
+  "navigationColor": "#0a0a0a",
+  "navigationColorDark": "#0a0a0a",
+  "navigationDividerColor": "#00000000",
+  "navigationDividerColorDark": "#00000000",
+  "backgroundColor": "#0a0a0a",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://nu-gene-app.vercel.app/icons/icon-512.png",
+  "maskableIconUrl": "https://nu-gene-app.vercel.app/icons/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "android.keystore",
+    "alias": "android"
+  },
+  "appVersionCode": 1,
+  "appVersion": "1.0.0",
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://nu-gene-app.vercel.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "enableSiteSettingsShortcut": false,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://nu-gene-app.vercel.app/",
+  "minSdkVersion": 24,
+  "orientation": "default",
+  "fingerprints": [
+    {
+      "name": "android",
+      "value": "E0:F1:75:BF:E0:AD:44:41:02:11:BB:20:7F:D2:73:89:EB:35:5A:5C:72:BE:11:F8:2A:8F:8C:21:DB:69:A1:73"
+    }
+  ],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": []
+}

@@ -91,6 +91,18 @@ NuGene is installable as a Progressive Web App on phones and desktop browsers:
 
 Builder API calls and builder pages are never cached by the service worker.
 
+## Android APK (Trusted Web Activity)
+
+The `android/` folder at the repository root contains a Bubblewrap Trusted Web Activity (TWA)
+project that packages the live PWA as an Android app (`app.nugene.twa`).
+
+- The web app's Digital Asset Links file lives at `nu-gene-app/.well-known/assetlinks.json` and
+  must stay in sync with the APK signing certificate's SHA-256 fingerprint.
+- The signing keystore is **not committed** (`android/android.keystore` is ignored). Back it up
+  together with its password — future APK updates must be signed with the same key.
+- Build tools: JDK 17, Android SDK (platform 36, build-tools 36.1.0), and Bubblewrap CLI.
+- The built APK is copied to `dist/NuGene-1.0.0.apk` for installation on Android devices.
+
 ## Builder password + server config
 
 The builder password is checked **server-side** in `api/auth.js`, which exchanges a correct

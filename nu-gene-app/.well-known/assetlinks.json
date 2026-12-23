@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.nugene.twa",
+      "sha256_cert_fingerprints": [
+        "E0:F1:75:BF:E0:AD:44:41:02:11:BB:20:7F:D2:73:89:EB:35:5A:5C:72:BE:11:F8:2A:8F:8C:21:DB:69:A1:73"
+      ]
+    }
+  }
+]

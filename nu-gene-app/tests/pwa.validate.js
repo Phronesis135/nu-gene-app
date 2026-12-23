@@ -98,6 +98,40 @@ if (exists("js/pwa.js")) {
   check(pwa.includes("Add to Home Screen"), "js/pwa.js must include iOS install instructions");
 }
 
+// Android TWA Digital Asset Links
+const assetLinksPath = ".well-known/assetlinks.json";
+check(exists(assetLinksPath), ".well-known/assetlinks.json is missing (required for the Android TWA APK)");
+if (exists(assetLinksPath)) {
+  let links = null;
+  try {
+    links = JSON.parse(read(assetLinksPath));
+  } catch (e) {
+    failures++;
+    console.error("FAIL: assetlinks.json is not valid JSON");
+  }
+  if (links) {
+    check(Array.isArray(links) && links.length > 0, "assetlinks.json must be a non-empty array");
+    const target = Array.isArray(links)
+      ? links.map((l) => l.target).find((t) => t && t.namespace === "android_app")
+      : null;
+    check(!!target, "assetlinks.json must target an android_app");
+    if (target) {
+      check(target.package_name === "app.nugene.twa", "assetlinks.json package_name must match the APK package");
+      check(
+        Array.isArray(target.sha256_cert_fingerprints) && target.sha256_cert_fingerprints.length > 0,
+        "assetlinks.json must include the APK signing certificate fingerprint"
+      );
+      for (const fp of target.sha256_cert_fingerprints || []) {
+        check(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(fp), `assetlinks.json fingerprint format invalid: ${fp}`);
+      }
+    }
+    check(
+      Array.isArray(links) && links.some((l) => (l.relation || []).includes("delegate_permission/common.handle_all_urls")),
+      "assetlinks.json must grant delegate_permission/common.handle_all_urls"
+    );
+  }
+}
+
 // Vercel headers
 if (exists("vercel.json")) {
   let v = null;
@@ -111,6 +145,7 @@ if (exists("vercel.json")) {
     const sources = (v.headers || []).map((h) => h.source);
     check(sources.includes("/manifest.webmanifest"), "vercel.json should set manifest headers");
     check(sources.includes("/sw.js"), "vercel.json should set no-cache headers for sw.js");
+    check(sources.includes("/.well-known/assetlinks.json"), "vercel.json should set headers for assetlinks.json");
   }
 }
 

@@ -7,3 +7,15 @@ dist/
 .env
 **/data/api-store.json
 Thumbs.db
+
+# Android TWA build output and local signing secrets
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/*.apk
+android/*.idsig
+android/*.aab
+android/android.keystore
+android/keystore.properties
+android/hs_err_pid*.log
