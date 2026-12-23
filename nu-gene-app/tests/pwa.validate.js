@@ -149,6 +149,36 @@ if (exists("vercel.json")) {
   }
 }
 
+// Android TWA project: android-browser-helper calls setComponentEnabledSetting on
+// ManageDataLauncherActivity during launch, so it must be declared in the manifest.
+const repoRoot = path.resolve(root, "..");
+const androidManifestPath = path.join(repoRoot, "android", "app", "src", "main", "AndroidManifest.xml");
+const twaManifestPath = path.join(repoRoot, "android", "twa-manifest.json");
+check(fs.existsSync(androidManifestPath), "android/app/src/main/AndroidManifest.xml is missing");
+if (fs.existsSync(androidManifestPath)) {
+  const androidManifest = fs.readFileSync(androidManifestPath, "utf8");
+  check(
+    androidManifest.includes("com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"),
+    "AndroidManifest.xml must declare ManageDataLauncherActivity to avoid an immediate TWA launch crash"
+  );
+  check(
+    androidManifest.includes("android.support.customtabs.trusted.MANAGE_SPACE_URL"),
+    "AndroidManifest.xml must set MANAGE_SPACE_URL metadata for ManageDataLauncherActivity"
+  );
+}
+if (fs.existsSync(twaManifestPath)) {
+  let twa = null;
+  try {
+    twa = JSON.parse(fs.readFileSync(twaManifestPath, "utf8"));
+  } catch (e) {
+    failures++;
+    console.error("FAIL: android/twa-manifest.json is not valid JSON");
+  }
+  if (twa) {
+    check(twa.enableSiteSettingsShortcut !== false, "twa-manifest.json must keep enableSiteSettingsShortcut enabled");
+  }
+}
+
 if (failures === 0) {
   console.log("PASS: PWA manifest, install button, service worker, icons and headers are valid.");
   process.exit(0);

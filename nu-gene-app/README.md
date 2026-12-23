@@ -101,7 +101,10 @@ project that packages the live PWA as an Android app (`app.nugene.twa`).
 - The signing keystore is **not committed** (`android/android.keystore` is ignored). Back it up
   together with its password — future APK updates must be signed with the same key.
 - Build tools: JDK 17, Android SDK (platform 36, build-tools 36.1.0), and Bubblewrap CLI.
-- The built APK is copied to `dist/NuGene-1.0.0.apk` for installation on Android devices.
+- `enableSiteSettingsShortcut` must stay `true`: the TWA library declares/calls
+  `ManageDataLauncherActivity` during launch, and omitting it causes an immediate
+  `IllegalArgumentException: Unknown component` crash.
+- The built APK is copied to `dist/NuGene-1.0.1.apk` for installation on Android devices.
 
 ## Builder password + server config
 
